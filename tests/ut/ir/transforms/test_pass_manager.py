@@ -23,6 +23,7 @@ TENSOR_ONLY_PASSES = [
     "OutlineClusterScopes",
     "DeduplicateOutlinedKernels",
     "ConvertTensorToTileOps",
+    "MaterializeEntryReturns",
     "OptimizeOrchTensors",
 ]
 
@@ -128,7 +129,7 @@ class TestPassManagerBasics:
         custom = cast(Backend, CustomBackend())
         for analyze in (False, True):
             pm = ir.PassManager.get_strategy(backend=custom, analyze_auto_scopes_for_deps=analyze)
-            assert pm.pass_names == [*TENSOR_OPTIMIZATION_PASSES[:17], "Simplify"]
+            assert pm.pass_names == [*TENSOR_OPTIMIZATION_PASSES[:18], "Simplify"]
         assert captured == [False, True]
 
     def test_pipeline_is_single_source_of_passes_and_names(self):

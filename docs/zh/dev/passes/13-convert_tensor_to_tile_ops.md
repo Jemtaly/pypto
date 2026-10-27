@@ -26,7 +26,7 @@ Tensor 源的 assemble，也能保留局部标量更新，避免引入不支持�
 - InCore 作用域必须已提取（需先运行 `OutlineIncoreScopes`）
 - 语句结构必须已规范化
 
-**使用时机**：在 `OutlineClusterScopes` 之后、`OptimizeOrchTensors` 之前运行。
+**使用时机**：在 `OutlineClusterScopes` 之后、`MaterializeEntryReturns` 之前运行。
 
 `tensor.cmp` 通过打包谓词（packed predicate）和 `tile.sel` 生成数值 0/1 结果。
 对于左操作数已具有结果形状的二维比较，选择前生成的全 1/全 0 Tile
@@ -46,6 +46,17 @@ scalar 和 tensor 类型中的隐式维度。替换是同时进行的：`[N, M] 
 完成存储分配后，将该形参绑定到新存储，再实例化后续输出和返回类型。不需要新增存储的调用保留原实参和调用者坐标下的
 返回类型。Spmd/Group 每一层转发分别使用当前调用者的符号坐标。更复杂的签名保留原有 lowering
 路径及去重身份保护。
+
+## MaterializeEntryReturns
+
+编译单芯片 PROGRAM 时，本 pass 在 `OptimizeOrchTensors` 前运行。它将能够证明
+由顶层静态形状 `tensor.create` 分配提供完整存储的返回值提升为隐藏 `Out` 参数。
+运行时分配这些缓冲区，产物元数据按逻辑返回顺序记录参数索引，并用重复索引保留别名。
+带 `manual_dep=True` 的分配不能提升，因为删除创建语句会丢失其依赖约定。
+结构降级与 KERNEL 产物编译各自沿用原有的输出约定。
+
+若入口已声明返回类型且可从源 IR 确定输出分配，编译器会在流水线输入验证前将这些缓冲区提升为输出参数。
+物理入口按参数顺序返回可写张量，产物保留逻辑返回顺序和别名。
 
 ## API
 

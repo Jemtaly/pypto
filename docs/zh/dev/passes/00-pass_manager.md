@@ -128,6 +128,7 @@ struct PassProperties {
 | OutlineClusterScopes | SSAForm | SSAForm, ClusterOutlined | — |
 | DeduplicateOutlinedKernels | SSAForm, SplitIncoreOrch, ClusterOutlined, NormalizedStmtStructure | SSAForm, SplitIncoreOrch, ClusterOutlined, NormalizedStmtStructure | — |
 | ConvertTensorToTileOps | SSAForm, SplitIncoreOrch, NormalizedStmtStructure | SSAForm, IncoreTileOps, NormalizedStmtStructure, AivSplitValid | AivSplitValid |
+| MaterializeEntryReturns | SSAForm, SplitIncoreOrch, NormalizedStmtStructure, IncoreTileOps | — | — |
 | OptimizeOrchTensors | SplitIncoreOrch, IncoreTileOps | SplitIncoreOrch, IncoreTileOps | — |
 | LowerCompositeOps | — | — | — |
 | FlattenTileNdTo2D | SSAForm, IncoreTileOps, NormalizedStmtStructure | SSAForm, TileOps2D, NormalizedStmtStructure | — |

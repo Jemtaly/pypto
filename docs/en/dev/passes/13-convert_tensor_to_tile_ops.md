@@ -45,7 +45,7 @@ existing lowering path and dedup identity guards.
 - InCore scopes must be outlined (run `OutlineIncoreScopes` first)
 - Statement structure must be normalized
 
-**When to use**: Run after `OutlineClusterScopes` and before `OptimizeOrchTensors`.
+**When to use**: Run after `OutlineClusterScopes` and before `MaterializeEntryReturns`.
 
 `tensor.cmp` materializes its numeric 0/1 result with a packed predicate and
 `tile.sel`. For 2D comparisons whose lhs already has the result shape, the generated
@@ -57,6 +57,22 @@ With `is_binary=True`, the converter creates Vec scratch of shape `[ceil(M/2), N
 (full input shape otherwise), preserving the input dtype and emits `tile.col_sum(input, scratch)`. The Tensor-only
 strategy attribute is consumed here; codegen selects `isBinary=true` from
 the extra Tile operand.
+
+## MaterializeEntryReturns
+
+Single-chip PROGRAM compilation runs this pass before `OptimizeOrchTensors`.
+It promotes proven whole-buffer results from top-level, static-shape
+`tensor.create` allocations to hidden `Out` parameters. The artifact
+allocates the buffers and records their argument indices in logical return
+order, including repeated indices for aliased results. An allocation with
+`manual_dep=True` cannot be promoted because deleting the create would
+discard its dependency contract. Structural lowering and KERNEL artifact
+compilation keep their own output conventions.
+
+For an entry with declared results and provable source allocations, compilation
+promotes those buffers before pipeline input verification. The physical entry
+returns writable tensors in parameter order. The artifact retains the logical
+result order and aliases.
 
 ## API
 

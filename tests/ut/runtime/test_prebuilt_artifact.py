@@ -114,6 +114,8 @@ def _generated(
         lowered_params=[],
         return_aliases=[],
         num_return_types=0,
+        synthesized_outputs=[],
+        result_indices=None,
         platform=platform,
         backend_type="Ascend950" if platform in ("a5", "a5sim") else "Ascend910",
     )

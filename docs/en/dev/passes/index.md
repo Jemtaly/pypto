@@ -49,6 +49,7 @@ Keep the English and Chinese documentation synchronized.
 | 11 | [OutlineClusterScopes](11-outline_cluster_scopes.md) | Outlines Cluster scopes into Group functions and standalone Spmd scopes into Spmd functions |
 | 12 | [DeduplicateOutlinedKernels](12-deduplicate_outlined_kernels.md) | Reuses closed outlined kernels and exclusive Group bundles while preserving every dispatch |
 | 13 | [ConvertTensorToTileOps](13-convert_tensor_to_tile_ops.md) | Converts tensor ops to tile ops in InCore functions, updating orchestration call sites |
+| 13 | [MaterializeEntryReturns](13-convert_tensor_to_tile_ops.md#materializeentryreturns) | Promotes freshly allocated entry results to hidden single-chip PROGRAM output parameters |
 | 14 | [OptimizeOrchTensors](14-optimize_orch_tensors.md) | Eliminates redundant orchestration allocations and improves data flow |
 | 15 | [LowerCompositeOps](15-lower_composite_ops.md) | Decomposes composite tile / distributed ops into primitives |
 | 16 | [FlattenTileNdTo2D](16-flatten_tile_nd_to_2d.md) | Flattens 3D+ tile operations to 2D by merging all but the last dimension |

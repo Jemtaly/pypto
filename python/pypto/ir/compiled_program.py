@@ -247,6 +247,7 @@ def _coerce_args(  # noqa: PLR0912 — branches for in-place vs return + scalar/
     *,
     caller_name: str,
     lowered_param_infos: Sequence[_ParamInfo] | None = None,
+    metadata: ArtifactMetadata | None = None,
 ) -> "tuple[list[torch.Tensor | DeviceTensor | ctypes._SimpleCData[Any]], bool]":
     """Validate user-provided args against IR metadata and coerce them.
 
@@ -332,7 +333,20 @@ def _coerce_args(  # noqa: PLR0912 — branches for in-place vs return + scalar/
                         )
             coerced.append(arg)
 
+    if metadata is not None and metadata.synthesized_outputs:
+        hidden = list(metadata.synthesized_outputs)
+        for output in _build_full_args((), hidden, list(range(len(hidden)))):
+            assert isinstance(output, torch.Tensor)
+            coerced.append(output)
+        return_style = True
     return coerced, return_style
+
+
+def _result_indices(metadata: ArtifactMetadata | None, output_indices: list[int]) -> list[int]:
+    if metadata is not None and metadata.synthesized_outputs:
+        assert metadata.result_indices is not None
+        return list(metadata.result_indices)
+    return output_indices
 
 
 def _invoke_compiled(
@@ -346,7 +360,7 @@ def _invoke_compiled(
     config: Any,
     caller_name: str,
     artifact_runtime: Any = None,
-    lowered_param_infos: Sequence[_ParamInfo] | None = None,
+    metadata: ArtifactMetadata | None = None,
 ) -> "torch.Tensor | tuple[torch.Tensor, ...] | None":
     """Shared dispatch: coerce args, call the runtime, pack outputs.
 
@@ -367,7 +381,8 @@ def _invoke_compiled(
         output_indices,
         return_types,
         caller_name=caller_name,
-        lowered_param_infos=lowered_param_infos,
+        lowered_param_infos=None if metadata is None else metadata.lowered_parameters,
+        metadata=metadata,
     )
 
     # Lazy import from outside the overlay scope; its precision lives there.
@@ -391,7 +406,9 @@ def _invoke_compiled(
         **({"artifact_runtime": artifact_runtime} if artifact_runtime is not None else {}),
     )
 
-    outputs = collect_output_values(coerced, output_indices, return_style=return_style)
+    outputs = collect_output_values(
+        coerced, _result_indices(metadata, output_indices), return_style=return_style
+    )
     if outputs is None or isinstance(outputs, torch.Tensor):
         return outputs
     assert isinstance(outputs, tuple) and all(isinstance(o, torch.Tensor) for o in outputs)
@@ -553,6 +570,12 @@ class _RuntimeFacade:
         """Indices of pure Out parameters eligible for program auto-allocation."""
         _, outputs, _ = self._get_metadata()
         return outputs
+
+    @property
+    def result_indices(self) -> list[int]:
+        """Physical argument indices carrying logical results."""
+        _, outputs, _ = self._get_metadata()
+        return _result_indices(self._artifact.metadata, outputs)
 
     @property
     def has_return(self) -> bool:
@@ -987,12 +1010,10 @@ class CompiledProgram(_RuntimeFacade):
         - ``orch_args``: simpler dispatch arg pack. Hand to
           ``Worker.run(cid, orch_args, cfg)``. ``worker`` owns the wire tensor
           identities and must be the same simpler Worker used for dispatch.
-        - ``coerced``: full positional list of length ``len(param_infos)``.
-          Scalar values are wrapped in their target ``ctypes`` type. For
-          return-style callers, output ``torch.Tensor``s are auto-allocated
-          and placed at :attr:`output_indices`; read those after dispatch
-          to get the run's outputs.
-        - ``return_style``: ``True`` if the caller passed only inputs.
+        - ``coerced``: full physical argument list. Scalar values are wrapped
+          in their target ``ctypes`` type and hidden outputs are appended.
+          Read :attr:`result_indices` after dispatch to collect the outputs.
+        - ``return_style``: ``True`` when outputs are allocated for the caller.
 
         Raises:
             TypeError: Arg count / type mismatch, or called on a multi-orch
@@ -1011,6 +1032,7 @@ class CompiledProgram(_RuntimeFacade):
             return_types,
             caller_name="CompiledProgram",
             lowered_param_infos=self._lowered_param_infos,
+            metadata=self._artifact.metadata,
         )
         if worker is None:
             raise TypeError(
@@ -1198,8 +1220,8 @@ class CompiledProgram(_RuntimeFacade):
             args=args,
             config=config,
             caller_name="CompiledProgram",
-            lowered_param_infos=self._lowered_param_infos,
             artifact_runtime=getattr(self, "_artifact_runtime", None),
+            metadata=self._artifact.metadata,
         )
 
 
@@ -1266,6 +1288,7 @@ class _SubChipCallable(_RuntimeFacade):
             return_types,
             caller_name=f"orchestration {self._name!r}",
             lowered_param_infos=self._lowered_param_infos,
+            metadata=self._artifact.metadata,
         )
         if worker is None:
             raise TypeError(
@@ -1314,7 +1337,7 @@ class _SubChipCallable(_RuntimeFacade):
             args=args,
             config=config,
             caller_name=f"orchestration {self._name!r}",
-            lowered_param_infos=self._lowered_param_infos,
+            metadata=self._artifact.metadata,
         )
 
 

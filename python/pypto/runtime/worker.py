@@ -646,7 +646,7 @@ class ChipWorker(Worker):
                     dfx_dir, self.platform, rc.dfx_options(), previous, prebuilt_directory=runtime.directory
                 )
 
-        return collect_output_values(coerced, compiled.output_indices, return_style=return_style)
+        return collect_output_values(coerced, compiled.result_indices, return_style=return_style)
 
     def register(self, compiled: CompiledProgram, *, disable_pgo: bool = False) -> RegistrationHandle:
         """Pre-register *compiled* on this ChipWorker. Returns a callable handle.

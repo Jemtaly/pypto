@@ -815,6 +815,11 @@ def _type_extent_symbols(t: "_ir.Type") -> set[int]:
         if isinstance(expr, _ir.Var):
             ids.add(expr.unique_id)
             return
+        if isinstance(expr, _ir.Call):
+            # Descriptor shape reads can name a tensor allocated inside the body;
+            # their operands must be visible at the signature just like scalar dims.
+            for arg in expr.args:
+                walk_expr(arg)
         for attr in ("left", "right", "operand"):
             child = getattr(expr, attr, None)
             if isinstance(child, _ir.Expr):

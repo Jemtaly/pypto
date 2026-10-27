@@ -168,6 +168,8 @@ class _CompilationResult(NamedTuple):
     return_aliases: tuple[int, ...] | None
     runtime_name: str
     comm_context_bindings: tuple[tuple[int, int], ...] | None = None
+    num_synthesized: int = 0
+    result_indices: tuple[int, ...] | None = None
 
 
 def _is_distributed(program: _ir_core.Program) -> bool:
@@ -684,13 +686,17 @@ def _compile_to_files(  # noqa: PLR0913
         validate_kernel_host_access,
         validate_lowered_signature,
     )
+    from ._entry_outputs import entry_output_signature, prepare_program_outputs  # noqa: PLC0415
     from .param_info import _extract_func_param_infos  # noqa: PLC0415
 
     if type(allow_reg_spill) is not bool:
         raise TypeError("allow_reg_spill must be a bool")
     if _explicit_comm_contexts and contract is not ArtifactExecutionMode.KERNEL:
         raise ValueError("Explicit communication contexts require the kernel contract")
-    logical, aliases = analyze_contract(program, contract, explicit_comm_contexts=_explicit_comm_contexts)
+    logical_program, program = prepare_program_outputs(program, contract)
+    logical, aliases = analyze_contract(
+        logical_program, contract, explicit_comm_contexts=_explicit_comm_contexts
+    )
     comm_context_bindings = None
     backend_type, mode = _resolve_target(backend_type, execution_mode, platform)
     platform = _platform_string(backend_type, mode)
@@ -821,6 +827,7 @@ def _compile_to_files(  # noqa: PLR0913
     # returned output_dir.
     _log_debug(f"PyPTO artifacts written to {os.path.realpath(output_dir)}")
 
+    num_synthesized, result_indices = entry_output_signature(transformed_program, contract)
     return _CompilationResult(
         transformed_program,
         output_dir,
@@ -830,6 +837,8 @@ def _compile_to_files(  # noqa: PLR0913
         aliases,
         runtime_implementation_name(effective_runtime, platform),
         comm_context_bindings,
+        num_synthesized,
+        result_indices,
     )
 
 
@@ -853,12 +862,14 @@ def _make_single_chip_artifact(
     metadata = ArtifactMetadata(
         tuple(logical),
         tuple(lowered),
-        num_return_types,
+        len(result.result_indices) if result.result_indices is not None else num_return_types,
         result.platform,
         result.backend_type,
         result.return_aliases,
         ExecutionCapabilities((contract,)),
         result.comm_context_bindings,
+        synthesized_outputs=tuple(lowered[-result.num_synthesized :]) if result.num_synthesized else (),
+        result_indices=result.result_indices,
     )
     directory = Path(result.output_dir)
     _drop_foreign_build_markers(directory, keep=(_COMPILED_META_FILENAME, "kernel_config.py"))

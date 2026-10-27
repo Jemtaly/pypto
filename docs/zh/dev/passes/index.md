@@ -43,6 +43,7 @@ PyPTO IR 变换的参考文档，按阅读顺序组织。实际执行顺序请�
 | 11 | [OutlineClusterScopes](11-outline_cluster_scopes.md) | 把 Cluster 作用域外提为 Group 函数，独立 Spmd 作用域外提为 Spmd 函数 |
 | 12 | [DeduplicateOutlinedKernels](12-deduplicate_outlined_kernels.md) | 合并闭合的 outlined kernel 与独占 Group 单元，保留每次调用 |
 | 13 | [ConvertTensorToTileOps](13-convert_tensor_to_tile_ops.md) | 在 InCore 函数中把 tensor 算子转为 tile 算子，并更新编排层调用点 |
+| 13 | [MaterializeEntryReturns](13-convert_tensor_to_tile_ops.md#materializeentryreturns) | 将单芯片 PROGRAM 入口新分配的返回张量提升为隐藏输出参数 |
 | 14 | [OptimizeOrchTensors](14-optimize_orch_tensors.md) | 消除编排层冗余分配并改善数据流 |
 | 15 | [LowerCompositeOps](15-lower_composite_ops.md) | 把复合 tile / 分布式算子分解为基础原语 |
 | 16 | [FlattenTileNdTo2D](16-flatten_tile_nd_to_2d.md) | 合并除最后一维外的所有维度，把 3D+ tile 操作拍平为 2D |
