@@ -9,7 +9,7 @@
 
 """Detached operation contracts before a tracing driver is installed."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pypto.language as pl
 import pytest
@@ -21,6 +21,9 @@ from pypto.language.op._validation import classify_op_errors, normalize_call_att
 from pypto.language.op.marker import Marker
 from pypto.language.protocol import is_staged
 from pypto.language.typing.type_utils import from_int
+
+if TYPE_CHECKING:
+    from pypto.language.tracing.semantics import PtoFrame
 
 
 def test_detached_marker_preserves_directions_and_literal_types():
@@ -144,10 +147,10 @@ def test_active_frame_error_boundary_restores_nested_context():
     with pytest.raises(ValueError, match="invalid operand"):
         failing_operation()
     outer = object()
-    outer_token = set_active_frame(outer)
+    outer_token = set_active_frame(cast("PtoFrame", outer))
     try:
         inner = object()
-        inner_token = set_active_frame(inner)
+        inner_token = set_active_frame(cast("PtoFrame", inner))
         try:
             with pytest.raises(InvalidOperationError, match="failing_operation"):
                 failing_operation()
