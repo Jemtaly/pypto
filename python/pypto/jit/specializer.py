@@ -608,6 +608,7 @@ def _fold_const_names(
     py_globals: Mapping[str, Any],
     constexpr_values: Mapping[str, str] | None = None,
     annotation_renderer: Callable[[Any], ast.expr | None] | None = None,
+    keep_dynvar_alias: bool = False,
 ) -> ast.expr:
     """Replace ``Name`` nodes bound to renderable free values with their source form.
 
@@ -638,6 +639,10 @@ def _fold_const_names(
             if constexpr_values and node.id in constexpr_values:
                 return ast.copy_location(ast.parse(constexpr_values[node.id], mode="eval").body, node)
             value = py_globals.get(node.id, _UNBOUND)
+            if keep_dynvar_alias and isinstance(value, _LangDynVar):
+                # Generated parameters declare the user-written alias, so return
+                # annotations must retain that binding rather than the DynVar name.
+                return node
             folded = renderer(value)
             if folded is not None:
                 return ast.copy_location(folded, node)
@@ -1948,6 +1953,13 @@ def _infer_return_type(  # noqa: PLR0913
     if isinstance(value, ast.Name) and value.id in tensor_meta:
         name = value.id
         return _build_tensor_annotation(tensor_meta[name], is_out=False, is_distributed=name in dist_set)
+
+    # Preserve a complete declaration for a local value without inferred metadata.
+    # An explicit return must never inherit an unrelated Out parameter's shape.
+    if value is not None:
+        if isinstance(func_def.returns, ast.Subscript) and not _is_tuple_annotation(func_def.returns.value):
+            return ast.unparse(_fold_const_names(func_def.returns, py_globals or {}, keep_dynvar_alias=True))
+        return None
 
     # Fallback: first Out param's tensor type (legacy single-return convention).
     if out_params and out_params[0] in tensor_meta:

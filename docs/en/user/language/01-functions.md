@@ -7,7 +7,7 @@ functions call each other.
 
 ## Concept
 
-A decorator does not wrap your function — it **parses its source**. The body never
+The default decorator does not wrap your function — it **parses its source**. The body never
 executes as Python. That single fact explains most of what follows: why closure variables
 behave the way they do, why `pl.yield_` is meaningful only inside one, and why an error in a kernel body is reported at parse time with a line number
 rather than at call time with a traceback.
@@ -23,6 +23,11 @@ one-to-one transcription of the IR, and it exists mainly for writing compiler te
 where a test needs to state a program's exact shape without ever running it. As a user you
 do not need it — [the section below](#plfunction-and-plprogram) is there for when you
 read a compiler test or a piece of printed IR.
+
+The opt-in `pl.jit_trace` frontend records an instrumented execution instead.
+It currently provides `specialize()` and `lower()` for inspecting traced kernels
+and their reached callees; compilation and host dispatch remain on `pl.jit`.
+See [tracing specialization](../../dev/language/03-functions.md#the-tracing-frontend-pljit_trace).
 
 ## Quickstart: an entry point and a device kernel
 

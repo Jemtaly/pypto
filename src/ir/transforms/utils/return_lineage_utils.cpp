@@ -1022,6 +1022,9 @@ std::vector<std::optional<size_t>> ReturnedParamIndicesImpl(const FunctionPtr& f
     while (tail) {
       if (auto seq = As<SeqStmts>(tail); seq && !seq->stmts_.empty()) {
         tail = seq->stmts_.back();
+      } else if (auto scope = As<ScopeStmt>(tail)) {
+        // A staged hardware scope executes unconditionally, like a runtime scope.
+        tail = scope->body_;
       } else if (auto scope = As<RuntimeScopeStmt>(tail)) {
         // AUTO and MANUAL scopes are both unconditional containers.
         tail = scope->body_;

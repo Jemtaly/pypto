@@ -325,8 +325,9 @@ def prepare_program_outputs(
     marked = ir.Function(
         entry.name,
         list(zip(entry.params, entry.param_directions)),
-        # Keep the frontend signature until lowering exposes the actual writable buffers.
-        source_entry.return_types,
+        # The logical signature stays in typed_program. Lowering derives the
+        # physical signature once the returned storage is explicit.
+        [],
         entry.body,
         entry.span,
         entry.func_type,

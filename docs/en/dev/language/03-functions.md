@@ -319,6 +319,48 @@ storage failures can prepare private results. A restored result has
 The public cache policy, statistics and metadata-only warmup CLI are documented
 in [Persistent JIT Cache](../10-jit-cache.md).
 
+## The tracing frontend: `@pl.jit_trace`
+
+`@pl.jit` parses a kernel body. The opt-in `@pl.jit_trace` executes an
+instrumented copy and records the operations that run. Each definition keeps
+the frontend selected by its decorator.
+
+```python
+@pl.jit_trace
+def scale_relu(x: pl.Tensor, scale: float, out: pl.Out[pl.Tensor]):
+    with pl.at(level=pl.Level.CORE_GROUP):
+        tile = pl.load(x, [0, 0], [64, 64])
+        pl.store(pl.relu(pl.mul(tile, scale)), [0, 0], out)
+    return out
+```
+
+`specialize(*args)` returns the pre-pass program containing the entry and
+only the callees reached during collection. `lower(*args, config=...)` runs
+the selected pass pipeline; `compile_for_test(*args)` runs the default pipeline.
+Samples may be torch tensors, annotation-mode facades, or host scalars. A direct
+call with facades or scalars returns the traced function. The pre-pass program
+retains staged return control flow. When passed to `ir.compile(program)` for a
+single-chip artifact, the compilation pipeline checks the backing storage of
+returned tensors after statement and scope lowering.
+
+The supported family is `@pl.jit_trace`, `.incore`, `.inline`, `.host`, and
+`.graph`. The `opaque` and `extern` forms are rejected. A traced body cannot call an
+AST-lane `@pl.jit` helper. Write ordinary Python `while` in traced bodies;
+parser-only loop spellings are rejected.
+
+### Collection timing and reuse
+
+Decoration traces nothing. Fully facade-annotated kernels defer their trace
+until first structural use, such as `.fn`, `.specialize()`, or `.lower()`.
+Compatible uses reuse that declaration-driven trace. A bare `pl.Tensor` or an
+unannotated parameter requires call arguments and re-traces per call. Static
+shape reads become constants; dynamic shape reads use the runtime descriptor.
+
+Within one assembly, callee variants account for operand types, host values,
+and referenced host state. Distinct variants receive distinct function names;
+repeated compatible calls share one collected callee. A `pl.Scalar[...]`
+parameter remains a runtime parameter rather than baking its sample value.
+
 ## Functions
 
 Tensor arguments to a function or `pl.submit` must have the same rank as their parameters. Dynamic dimensions bind at the call site. For a parameter `[R, 64]`, pass `data[b]` or `pl.slice(data, [1, R, 64], [b, 0, 0], drop_dims=[0])` to select a plane from a three-dimensional tensor.
