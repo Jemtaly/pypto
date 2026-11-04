@@ -67,6 +67,7 @@ from pypto.language.protocol import (
     is_staged,
     is_staged_annotation,
 )
+from pypto.language.scalar_conversion import conversion_temp_name
 from pypto.language.tracing.collector.interface import (
     BindingResult,
     FinalResultBinding,
@@ -1344,6 +1345,20 @@ class PtoFrame:
             return FinalResultBinding(pending, facade)
         return PartialResultBinding(pending, facade)
 
+    def stage_scalar_conversion(self, value: object, target: DataType, *, name: str) -> _UnwrapsToExpr:
+        """Bind a declared scalar conversion to a fresh task-argument temporary.
+
+        Calls need a variable or constant argument, so changing only facade
+        metadata or passing an inline Cast would violate the argument ABI.
+        Use the parser's shared naming rule and the current source location.
+        """
+        span = current_pinned_span()
+        cast_expr = ir.cast(
+            _unwrap_facade(value), target, span=span if span is not None else ir.Span.unknown()
+        )
+        local = self._sema._builder.let(conversion_temp_name(name, target), cast_expr, span=span)
+        return Scalar(expr=local)
+
     def _default_bind(
         self, name: str, value: object, span: object | None = None
     ) -> BindingResult[_UnwrapsToExpr]:
@@ -1564,7 +1579,9 @@ class PtoFrame:
 
     def _return_impl(self, values: Sequence[object] | None, span: object | None) -> None:
         stmt_span = span if isinstance(span, ir.Span) else None
-        if values is None:
+        if values is None or (len(values) == 1 and values[0] is None):
+            # A literal None and a bare return both terminate the source path.
+            # Preserve the terminator so the implicit-output rule can see it.
             self._sema._builder.return_stmt(span=stmt_span)
             return
         # The source rewriter's ``_return_row`` always does ``rt.return_(__pto_ret0)``

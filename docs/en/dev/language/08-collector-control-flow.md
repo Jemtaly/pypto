@@ -218,6 +218,16 @@ without becoming runtime data values or mutating host objects. A staged integer
 slot index remains an IR expression.
 
 This layer collects IR; it does not compile, cache executables, or dispatch
-runtime arguments. Explicit return types are attached to the collected function;
-full argument and return-contract enforcement belongs to the subsequent binding
-layer.
+runtime arguments. Finalization checks agreement between traced return paths and
+then verifies the declared return types before attaching them. A declaration
+cannot replace a contradictory dtype, shape, or result count. Structural
+`pl.Tuple` values remain one return value; a flat multi-result declaration checks
+their elements. A body with no value-bearing return may declare its output buffer.
+
+The argument-contract helpers validate facade kind, dtype, static shape, tensor
+view, and shared dynamic extents. They bind keywords into declaration order and
+reuse the shared integer scalar-conversion rule. Annotation-only samples are
+converted without mutating the original sample; calls inside a trace emit a
+conversion temporary. Bare dtype markers are rejected in favor of a runtime
+`pl.Scalar[...]` declaration. These helpers establish the contract for the later
+JIT specialization/dispatch integration; that integration is not enabled here.
