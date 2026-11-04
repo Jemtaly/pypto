@@ -7,14 +7,25 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""Function contracts and capability views for traced body composition.
+"""Construct recipes, function contracts, and capability views for traced bodies.
 
 The session owns function units, records completed collections, and exposes
 function and control capabilities for higher-level authoring clients. Client
 code can work with those views while the session manages the traced frame.
-Import the contracts and views from ``pl.authoring``.
+Import the contracts and views from ``pl.authoring``. Construct recipes
+compose regions through those capabilities; standard DSL construct migration
+is a separate integration layer.
 """
 
+from pypto.language.authoring.construct import (
+    CarrierRegion,
+    ConstructContext,
+    ConstructHandle,
+    ConstructRecipe,
+    LoopRegion,
+    ScopeRegion,
+    construct,
+)
 from pypto.language.authoring.contracts import (
     CollectedBody,
     FunctionArtifact,
@@ -29,6 +40,13 @@ from pypto.language.authoring.session import (
 from . import dispatch as dispatch
 
 __all__ = [
+    "CarrierRegion",
+    "ConstructContext",
+    "ConstructHandle",
+    "ConstructRecipe",
+    "LoopRegion",
+    "ScopeRegion",
+    "construct",
     "CollectedBody",
     "ControlContext",
     "FunctionArtifact",
