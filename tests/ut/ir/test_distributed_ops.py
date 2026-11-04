@@ -24,7 +24,7 @@ After the MemRef-mirror redesign:
 
 from importlib import resources
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pypto
 import pypto.language as pl
@@ -45,6 +45,9 @@ from pypto.language.distributed.typing.distributed_tensor import DistributedTens
 from pypto.language.typing import AsyncEvent, AsyncSession
 from pypto.language.typing.tensor import Tensor
 from pypto.pypto_core import ir as _ir
+
+if TYPE_CHECKING:
+    from pypto.language.tracing.semantics import PtoFrame
 
 
 def _make_shape_tuple(values: list[int], span: ir.Span) -> ir.MakeTuple:
@@ -133,7 +136,7 @@ def test_executed_window_explicit_name_needs_no_bind_hook():
 @pytest.mark.parametrize("operation", [pld.world_size, pld.num_workers])
 @pytest.mark.parametrize("inside_device", [False, True])
 def test_executed_topology_query_respects_frame_scope(operation, inside_device):
-    token = set_active_frame(SimpleNamespace(is_inside_device_scope=lambda: inside_device))
+    token = set_active_frame(cast("PtoFrame", SimpleNamespace(is_inside_device_scope=lambda: inside_device)))
     try:
         if inside_device:
             with pytest.raises(InvalidOperationError, match="not inside InCore / SPMD scopes"):
@@ -170,7 +173,7 @@ def test_executed_remote_store_routes_staged_values_and_attrs(kind):
     ctx = cast(Any, pld.get_comm_ctx)(target, attrs={"test_tag": "context"})
     peer = pld.rank(ctx)
     remote_store = cast(Any, pld.remote_store)
-    token = set_active_frame(object())
+    token = set_active_frame(cast("PtoFrame", object()))
     try:
         call = remote_store(source, target, peer, [0, 0], attrs={"test_tag": "distributed"})
     finally:
@@ -196,7 +199,7 @@ def test_executed_distributed_errors_use_shared_operation_boundary(namespace, tr
     """Every distributed surface classifies user errors only in an active trace."""
     buffer = pld.alloc_window_buffer(4096, name="buffer")
     target = pld.window(buffer, [64, 32], dtype=pl.FP16)
-    token = set_active_frame(object()) if traced else None
+    token = set_active_frame(cast("PtoFrame", object())) if traced else None
     try:
         error_type = InvalidOperationError if traced else (TypeError, ValueError)
         with pytest.raises(error_type):
