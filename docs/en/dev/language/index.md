@@ -11,6 +11,7 @@ The Python DSL as the compiler sees it.
 | [Integrating Hand-Written C++ Kernels](04-external-kernels.md) | Calling an existing hand-written C++ InCore kernel from a PyPTO program |
 | [GM Cache-Access Policy and L2 Hints](05-cache-policy.md) | Scope declarations and per-transfer `cache=` controls: unified `CachePolicy` for A2/A3 runtime aliases and A5 modes |
 | [Construct Recipes](09-construct-recipes.md) | Generator recipes for staged regions; capability and integration boundaries |
+| [Authoring Recipes](10-authoring-recipes.md) | Prepared-body placement and composition through function and region effects |
 
 ## See Also
 

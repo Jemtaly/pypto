@@ -12,8 +12,8 @@ This layer is available through the internal declaration-driven tracing entry
 (`TracedCallable` and `entry.annotation.derive`). Public `pl.function`,
 `pl.program`, and `pl.jit` still use their existing parser path. Standard
 `pl.spmd`, `pl.at`, and public loop spellings have not yet been migrated to
-recipe-backed tracing. General `@pl.authoring.recipe` support is also a later
-layer. Compose another construct recipe now; composing a standard construct
+recipe-backed tracing. See [Authoring Recipes](10-authoring-recipes.md) for general recipes and
+prepared bodies. Compose another construct recipe now; composing a standard construct
 requires that construct to implement the trace-enter/exit protocol.
 
 The loop descriptors in `pypto.language.constructs.loops` provide the tracing

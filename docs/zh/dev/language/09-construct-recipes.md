@@ -10,7 +10,7 @@
 此层通过内部声明驱动的追踪入口（`TracedCallable` 和
 `entry.annotation.derive`）使用。公开的 `pl.function`、`pl.program`
 及 `pl.jit` 仍走现有解析器路径。标准 `pl.spmd`、`pl.at` 和公开循环写法
-尚未迁移到配方追踪；通用 `@pl.authoring.recipe` 也属于后续层。
+尚未迁移到配方追踪。通用配方和预备函数体见[编写配方](10-authoring-recipes.md)。
 当前可以组合其他构造配方；组合标准构造需要其实现追踪进入/退出协议。
 
 `pypto.language.constructs.loops` 提供追踪 range 系列及配方使用的循环目标

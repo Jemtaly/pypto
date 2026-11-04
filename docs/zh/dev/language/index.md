@@ -11,6 +11,7 @@
 | [集成手写 C++ Kernel](04-external-kernels.md) | 从 PyPTO 程序中调用已有的手写 C++ InCore kernel |
 | [GM 缓存访问策略与 L2 Hint](05-cache-policy.md) | 作用域声明与单次搬运的 `cache=` 控制：统一使用 `CachePolicy` 选择 A2/A3 运行时别名或 A5 模式 |
 | [构造配方](09-construct-recipes.md) | 分阶段区域的生成器配方；能力与集成边界 |
+| [编写配方](10-authoring-recipes.md) | 通过函数与区域效果放置和组合预备函数体 |
 
 ## 另请参阅
 

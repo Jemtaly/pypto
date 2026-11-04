@@ -36,6 +36,7 @@ from pypto.language.tracing.entry.traced import TracedCallable
 from pypto.language.tracing.execution import pin_declared_returns, run_instrumented
 from pypto.language.tracing.return_contract import pin_derived_return_types
 from pypto.language.tracing.semantics import PtoFrame, PtoSema
+from pypto.pypto_core import ir
 
 if TYPE_CHECKING:
     from pypto.language.tracing.collector.interpreter import Interpreter
@@ -52,15 +53,22 @@ __all__ = ["AuthoringSession", "ControlContext", "FunctionContext"]
 def _prepared(body: object) -> TracedCallable:
     """Normalize a body argument to its prepared :class:`TracedCallable`.
 
-    Accepts a prepared ``TracedCallable`` or a plain function (prepared on the
-    spot — preparation is idempotent by caching code-shaped facts only, but a
-    recipe should hand the prepared object to avoid re-instrumenting per
-    occurrence)."""
+    Accepts a :class:`TraceableBody`, a prepared ``TracedCallable``, or a
+    plain function (prepared on the spot — preparation is idempotent by
+    caching code-shaped facts only, but a recipe should hand the prepared
+    object to avoid re-instrumenting per occurrence)."""
+    from pypto.language.authoring.recipe import TraceableBody  # noqa: PLC0415 - the body/protocol cycle
+
+    if isinstance(body, TraceableBody):
+        return body._traced
     if isinstance(body, TracedCallable):
         return body
     if isinstance(body, types.FunctionType):
         return TracedCallable.from_callable(body)
-    raise TypeError(f"a recipe collects a prepared body — a TracedCallable or a plain function; got {body!r}")
+    raise TypeError(
+        f"a recipe collects a prepared body — a pl.authoring.body value, a TracedCallable, or a "
+        f"plain function; got {body!r}"
+    )
 
 
 #: The bodies currently being collected, innermost last — the recursion
@@ -458,11 +466,15 @@ class AuthoringSession:
     recipe returns. This module is the sanctioned client of the tracer's
     internals — recipe code sees only the context views."""
 
-    def __init__(self, frame: PtoFrame | None = None, root: _FunctionUnit | None = None) -> None:
-        if (frame is None) == (root is None):
-            raise RuntimeError("an authoring session is borrowed (a frame) or root (a unit) — exactly one")
+    def __init__(
+        self, frame: PtoFrame | None = None, *, root_contract: FunctionContract | None = None
+    ) -> None:
+        if (frame is None) == (root_contract is None):
+            raise RuntimeError("an authoring session needs exactly one caller frame or root contract")
         self._borrowed_frame = frame
-        self._root = root
+        self._root: _FunctionUnit | None = None
+        if root_contract is not None:
+            self._root = self._new_unit(root_contract)
         self._units: list[_FunctionUnit] = []
         # The construct tier's region state (composition in LIFO order) —
         # owned here so the construct and recipe contexts share one session.
@@ -616,6 +628,11 @@ class AuthoringSession:
                 "push_function: a root session owns only its entry — push callees "
                 "from inside the collected body, not from the root recipe"
             )
+        unit = self._new_unit(contract)
+        self._units.append(unit)
+        return FunctionContext(unit)
+
+    def _new_unit(self, contract: FunctionContract) -> _FunctionUnit:
         sema = PtoSema(
             name=contract.name,
             return_type=contract.returns[0] if contract.returns and len(contract.returns) == 1 else None,
@@ -626,9 +643,7 @@ class AuthoringSession:
             strict_ssa=contract.strict_ssa,
             requires_runtime_binding=contract.requires_runtime_binding,
         )
-        unit = _FunctionUnit(self, sema, contract)
-        self._units.append(unit)
-        return FunctionContext(unit)
+        return _FunctionUnit(self, sema, contract)
 
     def splice_body(
         self,
@@ -671,10 +686,11 @@ class AuthoringSession:
 
         Pure caller-side construction: the detached ``ir.Call`` facade is
         returned to the recipe (which returns it to its caller's expression
-        position). ``key`` is the optional variant-dedupe key the callee
-        compositions use (same body, structurally identical argument types
-        → one function); the program-assembly registration that consumes it
-        arrives with the jit envelope.
+        position), and the function is registered with the active program
+        assembly — under a program-unique name, so repeated compositions
+        never collide — exactly as every traced callee registers. ``key`` is
+        the optional variant-dedupe key the callee compositions use (same
+        body, structurally identical argument types → one function).
         """
         self._require_live()
         self._check_not_terminated("emit_call")
@@ -684,6 +700,9 @@ class AuthoringSession:
         fn = artifact.function
         from pypto.language.op.marker import Marker  # noqa: PLC0415 - the marker/op cycle
 
+        assembly = _active_assembly()
+        if assembly is not None:
+            fn = _register_assembly_function(assembly, fn, key=key)
         marker = Marker._from_ir_function(fn)
         return marker(*args, **kwargs)
 
@@ -710,3 +729,46 @@ class AuthoringSession:
         entry = FunctionArtifact(artifact.function, artifact.contract, entry=True)
         root.artifact = entry
         return entry
+
+
+# -----------------------------------------------------------------------------------------------------------
+# The program-assembly helpers
+# -----------------------------------------------------------------------------------------------------------
+
+
+#: The active program assembly, if an entry build is running. Interim home:
+#: the channel's final owner is the jit envelope (the assembly type is the
+#: envelope's internal class); the envelope re-binds this hook to its own
+#: channel when it arrives.
+_ACTIVE_ASSEMBLY: contextvars.ContextVar[Any] = contextvars.ContextVar("pto_active_assembly", default=None)
+
+
+def _active_assembly() -> Any:
+    """The active program assembly, if an entry build is running."""
+    return _ACTIVE_ASSEMBLY.get()
+
+
+def _register_assembly_function(assembly: Any, fn: ir.Function, key: Any) -> ir.Function:
+    """Register ``fn`` with the program assembly under a program-unique name.
+
+    The first function keeps its name; a later same-named function is
+    shallow-renamed before registration so the ``Call``'s GlobalVar matches
+    the registered name (the assembly's own uniqueness discipline)."""
+    if id(fn) in assembly._ids:  # noqa: SLF001 - the assembly is this tier's registry
+        return fn
+    candidate = assembly.unique_name(fn.name)
+    if candidate != fn.name:
+        fn = ir.Function(
+            candidate,
+            fn.params,
+            fn.return_types,
+            fn.body,
+            fn.span,
+            fn.func_type,
+            fn.level,
+            fn.role,
+            fn.attrs,
+            fn.requires_runtime_binding,
+        )
+    assembly.register(fn, key=key)
+    return fn

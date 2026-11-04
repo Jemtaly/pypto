@@ -13,8 +13,8 @@ The session owns function units, records completed collections, and exposes
 function and control capabilities for higher-level authoring clients. Client
 code can work with those views while the session manages the traced frame.
 Import the contracts and views from ``pl.authoring``. Construct recipes
-compose regions through those capabilities; standard DSL construct migration
-is a separate integration layer.
+compose regions through those capabilities. Prepared bodies and general
+recipes compose function units, body placement, dispatch, and control.
 """
 
 from pypto.language.authoring.construct import (
@@ -31,6 +31,13 @@ from pypto.language.authoring.contracts import (
     FunctionArtifact,
     FunctionContract,
     ParamSpec,
+)
+from pypto.language.authoring.recipe import (
+    RecipeCallable,
+    RecipeContext,
+    TraceableBody,
+    body,
+    recipe,
 )
 from pypto.language.authoring.session import (
     ControlContext,
@@ -53,5 +60,10 @@ __all__ = [
     "FunctionContract",
     "FunctionContext",
     "ParamSpec",
+    "RecipeCallable",
+    "RecipeContext",
+    "TraceableBody",
+    "body",
     "dispatch",
+    "recipe",
 ]

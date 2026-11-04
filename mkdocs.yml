@@ -391,6 +391,7 @@ nav:
           - en/dev/language/07-external-kernel-contract.md
           - en/dev/language/08-collector-control-flow.md
           - en/dev/language/09-construct-recipes.md
+          - en/dev/language/10-authoring-recipes.md
       - Code Generation:
           - en/dev/codegen/index.md
           - en/dev/codegen/00-pto_codegen.md
