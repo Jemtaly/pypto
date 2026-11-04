@@ -16,7 +16,7 @@ HOST 编排函数使用内联 CHIP 编排时必须显式选择逻辑 worker，�
 > **DSL 说明**：`pl.at(level=pl.Level.CORE_GROUP, ...)` 在解析层是一个特例
 > —— 它生成的是 `InCore` 作用域，而非 Hierarchy 作用域，
 > 后续由 `OutlineIncoreScopes` 处理（参见
-> `python/pypto/language/dsl_api.py:984`）。`CORE_GROUP` 层级的 Hierarchy
+> `python/pypto/language/parser/scope_parser.py:2280`）。`CORE_GROUP` 层级的 Hierarchy
 > 作用域仍可能通过直接构造 IR 产生；下方 C++ 命名表覆盖所有 `Level` 枚举值
 > 以保持完整。
 

@@ -18,7 +18,7 @@ The pass preserves the selector as the `worker` attribute of the generated
 > **DSL note**: `pl.at(level=pl.Level.CORE_GROUP, ...)` is a special case at
 > the parser level — it produces an `InCore` scope rather
 > than a Hierarchy scope, and is handled later by `OutlineIncoreScopes` (see
-> `python/pypto/language/dsl_api.py:984`). Hierarchy scopes at `CORE_GROUP`
+> `python/pypto/language/parser/scope_parser.py:2280`). Hierarchy scopes at `CORE_GROUP`
 > can still arise from direct IR construction; the C++ name table below
 > covers all `Level` values for completeness.
 
