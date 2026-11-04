@@ -38,7 +38,7 @@ Typical usage:
 """
 
 import importlib
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 from pypto.ir import TensorView, TileView
 from pypto.jit import JITFunction, jit
@@ -76,23 +76,24 @@ if TYPE_CHECKING:
 
 from .compat.diagnostics import static_assert, static_print
 from .constructs import optimizations as optimizations
+from .constructs import scopes as _construct_scopes
+from .constructs.func_attrs import func_attr
+from .constructs.loops import cond, parallel, pipeline, range, unroll, while_
 from .constructs.optimizations import cross_core_slot, split
-from .dsl_api import (
+from .constructs.scopes import (
+    ScopeMode,
     at,
     cluster,
-    cond,
-    func_attr,
     graph,
-    hardware_loop,
-    parallel,
-    pipeline,
-    range,
+    manual_scope,
+    reg_scope,
     split_aiv,
     spmd,
-    unroll,
-    while_,
-    yield_,
 )
+from .constructs.submit import spmd_submit, submit
+
+# Still served by dsl_api: the hardware-loop selector has no constructs-tier owner yet.
+from .dsl_api import hardware_loop
 from .op import array_ops as array
 from .op import mx_ops as mx
 from .op import prefetch_ops as prefetch
@@ -279,7 +280,7 @@ from .op.unified_ops import (
     xor,
     xors,
 )
-from .scope import ScopeMode, manual_scope, reg_scope, scope, simt_scope, spmd_submit, submit
+from .scope import simt_scope
 from .typing import (
     RUNTIME,
     Array,
@@ -304,6 +305,10 @@ from .typing import (
 )
 from .typing import arg_direction as adir
 from .typing.const import const
+
+# Importing the legacy scope module for simt_scope installs a same-named
+# package attribute. Restore the public construct after all imports.
+scope = _construct_scopes.scope
 
 # Short alias for MemorySpace (pl.Mem.Vec instead of pl.MemorySpace.Vec)
 Mem = MemorySpace
@@ -392,10 +397,57 @@ TASK_ID = DataType.TASK_ID
 # ``pl.TaskId`` is equivalent to ``pl.Scalar[pl.TASK_ID]``.
 TaskId = Scalar[TASK_ID]
 
+
+T1 = TypeVar("T1", bound="int | float | Scalar | Tensor | Tile | Array")
+T2 = TypeVar("T2", bound="int | float | Scalar | Tensor | Tile | Array")
+T3 = TypeVar("T3", bound="int | float | Scalar | Tensor | Tile | Array")
+T4 = TypeVar("T4", bound="int | float | Scalar | Tensor | Tile | Array")
+T5 = TypeVar("T5", bound="int | float | Scalar | Tensor | Tile | Array")
+
+
+@overload
+def yield_(value: T1, /) -> T1: ...
+
+
+@overload
+def yield_(v1: T1, v2: T2, /) -> tuple[T1, T2]: ...
+
+
+@overload
+def yield_(v1: T1, v2: T2, v3: T3, /) -> tuple[T1, T2, T3]: ...
+
+
+@overload
+def yield_(v1: T1, v2: T2, v3: T3, v4: T4, /) -> tuple[T1, T2, T3, T4]: ...
+
+
+@overload
+def yield_(v1: T1, v2: T2, v3: T3, v4: T4, v5: T5, /) -> tuple[T1, T2, T3, T4, T5]: ...
+
+
+def yield_(*values: Any) -> Any:
+    """Yield values from a scope (for, if).
+
+    This function is used to explicitly return values from nested scopes
+    and create SSA phi nodes.
+
+    Args:
+        *values: Values to yield
+
+    Returns:
+        The yielded value(s). For single value, returns the value.
+        For multiple values, returns tuple.
+    """
+    if len(values) == 1:
+        return values[0]
+    return tuple(values)
+
+
 __all__ = [
     # Portable core
     "capabilities",
     "authoring",
+    "yield_",
     "jit",
     "JITFunction",
     "function",
@@ -427,7 +479,6 @@ __all__ = [
     "unroll",
     "pipeline",
     "while_",
-    "yield_",
     "cond",
     "static_print",
     "static_assert",

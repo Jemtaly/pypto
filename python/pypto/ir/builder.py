@@ -79,6 +79,7 @@ class IRBuilder:
         # ``begin_scope``/``end_scope`` keep it balanced; it observes no C++
         # state (the C++ LIFO remains the source of truth).
         self._scope_kinds: list[ir.ScopeKind] = []
+        self._hierarchy_levels: list[ir.Level | None] = []
         # Per-open-scope MANUAL flag (``Runtime`` scopes only; ``False``
         # otherwise). The runtime forbids a MANUAL scope nested in another
         # MANUAL one and an AUTO scope nested in a MANUAL one, so a
@@ -285,6 +286,8 @@ class IRBuilder:
             attrs_list,
         )
         self._scope_kinds.append(scope_kind)  # append only on C++ success (the mirror stays balanced)
+        if scope_kind == ir.ScopeKind.Hierarchy:
+            self._hierarchy_levels.append(level)
         self._scope_manuals.append(bool(manual) if scope_kind is ir.ScopeKind.Runtime else False)
         self._incore_user_splits.append(split if scope_kind is ir.ScopeKind.InCore else None)
 
@@ -300,10 +303,15 @@ class IRBuilder:
         # Pop only on C++ success — the mirror must not report a scope closed
         # that the native builder rejected (mirrors begin_scope's discipline).
         if self._scope_kinds:
-            self._scope_kinds.pop()
+            if self._scope_kinds.pop() == ir.ScopeKind.Hierarchy:
+                self._hierarchy_levels.pop()
             self._scope_manuals.pop()
             self._incore_user_splits.pop()
         return result
+
+    def effective_level(self, function_level: ir.Level | None) -> ir.Level | None:
+        """Return the innermost hierarchy scope's level or the enclosing function level."""
+        return self._hierarchy_levels[-1] if self._hierarchy_levels else function_level
 
     def is_inside_scope(self, scope_kind: ir.ScopeKind) -> bool:
         """Whether the current build position is nested inside an open scope

@@ -825,6 +825,10 @@ class ConstructContext:
         """Whether the build position is nested inside an open scope of ``scope_kind``."""
         return self._frame.trace_context().is_inside_scope(scope_kind)
 
+    def effective_level(self) -> ir.Level | None:
+        """The current dispatch level, including enclosing hierarchy scopes."""
+        return self._frame.trace_context().builder.effective_level(self._frame.function_level)
+
     def function_type(self) -> ir.FunctionType:
         """The active function's ``FunctionType`` (its body's kind)."""
         return self._frame.trace_context().function_type()
