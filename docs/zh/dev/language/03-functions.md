@@ -250,6 +250,44 @@ constexpr 参数不在该列表中，产物已经把它解析掉了。
 或使用 `specialize()`/`lower()`。公共缓存策略、统计和仅用元数据预热的 CLI 参见
 [JIT 持久缓存](../10-jit-cache.md)。
 
+## 追踪前端：`@pl.jit_trace`
+
+`@pl.jit` 解析内核函数体。可选的 `@pl.jit_trace` 执行经过插桩的副本，
+记录实际运行的操作。每个定义保留其装饰器所选择的前端。
+
+```python
+@pl.jit_trace
+def scale_relu(x: pl.Tensor, scale: float, out: pl.Out[pl.Tensor]):
+    with pl.at(level=pl.Level.CORE_GROUP):
+        tile = pl.load(x, [0, 0], [64, 64])
+        pl.store(pl.relu(pl.mul(tile, scale)), [0, 0], out)
+    return out
+```
+
+`specialize(*args)` 返回优化前的程序，其中包含入口及收集期间实际到达的被调函数。
+`lower(*args, config=...)` 运行选定的 pass 流水线；
+`compile_for_test(*args)` 运行默认流水线。样例参数可以是 torch 张量、
+注解模式的 facade 或主机标量。使用 facade 或标量直接调用时返回追踪得到的函数。
+优化前的程序保留暂存的返回控制流。通过 `ir.compile(program)` 生成单芯片产物时，
+编译流水线在语句和作用域降级后检查返回张量的底层存储。
+
+支持的装饰器为 `@pl.jit_trace`、`.incore`、`.inline`、`.host` 和 `.graph`。
+`opaque` 和 `extern` 形式会被拒绝。
+追踪函数体不能调用 AST 前端的 `@pl.jit` 辅助函数。
+追踪函数体应使用普通 Python `while`；仅供解析器使用的循环语法会被拒绝。
+
+### 收集时机与复用
+
+装饰时不进行追踪。参数全部采用完整 facade 注解的内核会推迟到首次结构性使用
+（例如 `.fn`、`.specialize()` 或 `.lower()`）时追踪。
+兼容的后续使用会复用这份由声明决定的追踪结果。
+裸 `pl.Tensor` 或未注解参数需要调用参数，每次调用都会重新追踪。
+静态形状读取成为常量；动态形状读取使用运行时描述符。
+
+在一次程序组装（assembly）中，被调函数变体的身份包含操作数类型、主机值和
+引用的主机状态。不同变体使用不同函数名；重复的兼容调用共享同一被调函数。
+`pl.Scalar[...]` 参数保留为运行时参数，不会将样例值固化到函数中。
+
 ## 函数
 
 调用函数或 `pl.submit` 时，张量实参必须与形参的 rank 一致。动态维度在各调用处绑定。要从三维张量取一个平面传给 `[R, 64]` 形参，可写 `data[b]` 或 `pl.slice(data, [1, R, 64], [b, 0, 0], drop_dims=[0])`。

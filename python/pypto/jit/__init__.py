@@ -14,6 +14,9 @@ Torch tensor shapes and dtypes. Use explicit ``compile()`` and the returned
 program for host tensors or simulation. Direct eager calls require
 ``pypto.torch.init()`` and real NPU tensors, and use a separate KERNEL cache.
 
+The opt-in ``@pl.jit_trace`` frontend specializes kernels by executing their
+Python bodies under tracing and assembles the callees reached by collection.
+
 Example::
 
     import pypto.language as pl

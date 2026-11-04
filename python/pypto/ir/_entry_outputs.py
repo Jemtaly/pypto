@@ -128,7 +128,14 @@ def materialize_entry_outputs(
         return EntryOutputs(program)
     # Read-only delivery provenance preserves effectful calls in the body;
     # the canonicalization map intentionally leaves those returns unknown.
-    delivered = ir.delivered_param_indices(entry, program)
+    try:
+        delivered = ir.delivered_param_indices(entry, program)
+    except ValueError as error:
+        if defer_unlowered and "requires a single terminal return" in str(error):
+            # Return control flow is normalized by the ordinary pass pipeline
+            # before the final ABI materialization check.
+            return EntryOutputs(program)
+        raise
     if len(delivered) == len(entry.return_types) and all(i is not None for i in delivered):
         return EntryOutputs(program)
 
@@ -266,7 +273,12 @@ def materialize_entry_returns() -> passes.Pass:
         # lowering remains usable for dynamic allocations and view-valued IR.
         if not entry.attrs.get("entry_output_abi", False):
             return program
-        adapted = materialize_entry_outputs(program, entry)
+        try:
+            adapted = materialize_entry_outputs(program, entry)
+        except ValueError as error:
+            if "requires a single terminal return" in str(error):
+                return program
+            raise
         if not adapted.num_synthesized:
             return program
         return _physical_program(adapted, entry.name)
@@ -325,8 +337,9 @@ def prepare_program_outputs(
     marked = ir.Function(
         entry.name,
         list(zip(entry.params, entry.param_directions)),
-        # Keep the frontend signature until lowering exposes the actual writable buffers.
-        source_entry.return_types,
+        # The logical signature stays in typed_program. Lowering derives the
+        # physical signature once the returned storage is explicit.
+        [],
         entry.body,
         entry.span,
         entry.func_type,
