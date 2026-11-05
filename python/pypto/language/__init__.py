@@ -64,6 +64,7 @@ from pypto.pypto_core.ir import (
 )
 
 from . import _dump as _dump
+from . import authoring
 
 if TYPE_CHECKING:
     # The lazy shim below resolves these at runtime (first access), so the
@@ -394,6 +395,7 @@ TaskId = Scalar[TASK_ID]
 __all__ = [
     # Portable core
     "capabilities",
+    "authoring",
     "jit",
     "JITFunction",
     "function",

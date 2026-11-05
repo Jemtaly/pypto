@@ -458,6 +458,11 @@ ir.compile(program, output_dir="build/out", backend_type=BackendType.Ascend910)
 `examples/basics/07_cross_function_calls.py` —— `@pl.jit.inline` 辅助函数被自动发现为 `@pl.jit`
 入口的依赖，并在调用点展开。
 
+## 创作能力
+
+`pl.authoring` 为组合跟踪函数体的框架提供类型化函数契约与能力视图。
+参见[创作会话生命周期](../../dev/language/08-collector-control-flow.md#创作会话)。
+
 ## See Also
 
 - [控制流](02-control-flow.md) —— 这些函数体里的循环与条件。

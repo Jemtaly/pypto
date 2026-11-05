@@ -573,6 +573,12 @@ A hand-written C++ kernel can be called like any other function. See
 `examples/basics/07_cross_function_calls.py` — `@pl.jit.inline` helpers auto-discovered as
 deps of a `@pl.jit` entry and spliced at the call site.
 
+## Authoring capabilities
+
+`pl.authoring` exposes typed function contracts and capability views for
+frameworks that compose traced function bodies. See the
+[authoring session lifecycle](../../dev/language/08-collector-control-flow.md#authoring-sessions).
+
 ## See Also
 
 - [Control Flow](02-control-flow.md) — loops and conditionals inside these bodies.

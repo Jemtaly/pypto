@@ -231,3 +231,21 @@ converted without mutating the original sample; calls inside a trace emit a
 conversion temporary. Bare dtype markers are rejected in favor of a runtime
 `pl.Scalar[...]` declaration. These helpers establish the contract for the later
 JIT specialization/dispatch integration; that integration is not enabled here.
+
+## Authoring sessions
+
+The authoring session owns the one-shot collection of function units. A
+`FunctionContract` can declare typed parameters, directions, and returns, or
+let the session derive parameter types from staged positional arguments with
+static shapes. Collection executes a prepared body in a fresh frame and
+returns a `CollectedBody` receipt. The function context finalizes its own
+receipt in LIFO order and checks the return contract before producing a
+`FunctionArtifact`. A unit with no collection can be discarded. A failed trace
+cannot produce an artifact, and closing the session invalidates its handles.
+
+A borrowed session can splice a prepared body into its caller. The body has
+its own lexical frame, and rebinding a compatible argument writes through to
+the caller's variable. Tile rebinding checks both type compatibility and
+storage identity, including the selected slot, so a new storage binding gets
+its own variable. Program assembly can use finalized artifacts in a later
+integration.

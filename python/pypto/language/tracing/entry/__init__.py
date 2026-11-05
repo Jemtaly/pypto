@@ -21,7 +21,8 @@ foundation exposes exactly:
 The executable litmus contract: a user can implement equivalents of
 ``pl.function``, ``pl.program``, and compatibility ``pl.jit`` on top of this
 module without importing private collector, Sema, Frame, or decorator
-helpers.
+helpers. The authoring session uses the foundation's prepared bodies for
+tracing-time splicing and function collection.
 
 The submodules above the foundation are framework libraries, not foundation
 surface: :mod:`~pypto.language.tracing.entry.annotation` (the standard annotation
