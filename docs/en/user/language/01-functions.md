@@ -578,6 +578,8 @@ deps of a `@pl.jit` entry and spliced at the call site.
 `pl.authoring` exposes typed function contracts and capability views for
 frameworks that compose traced function bodies. See the
 [authoring session lifecycle](../../dev/language/08-collector-control-flow.md#authoring-sessions).
+`pl.authoring.dispatch` exposes the shared IR submission lowering boundary;
+standard submit spelling integration is introduced separately.
 
 ## See Also
 

@@ -249,3 +249,27 @@ the caller's variable. Tile rebinding checks both type compatibility and
 storage identity, including the selected slot, so a new storage binding gets
 its own variable. Program assembly can use finalized artifacts in a later
 integration.
+
+## Dispatch lowering
+
+`pl.authoring.dispatch` provides one task-submission implementation for authoring
+clients. `dispatch(callee=..., kernel_args=..., construct=..., frame=...)`
+resolves the marked callee, validates its declared result and argument count,
+and builds `ir.Submit` using the existing operand and result facades. Bare
+scalars use the same constant types as other language operand boundaries.
+The result contains the callee outputs followed by its task ID; unpacking
+multiple outputs shares one emitted Submit.
+
+A caller frame supplies dependency-array temporaries and sticky dump tags.
+Task IDs and whole task-ID arrays pass directly as dependencies. Array-element
+dependencies are assembled into a fresh task-ID array at the insertion point;
+`None` skips a conditional dependency. Whole arrays and element reads cannot
+be mixed in that list. An omitted output parameter is allowed for local
+orchestration, but HOST dispatch requires every callee argument. The module
+also carries SPMD width, synchronization, predicate, device, and timing-slot
+metadata to the existing IR constructor.
+
+This boundary can be tested independently of recipes. Standard `pl.submit`
+spellings still use the existing parser; later layers connect their tracing
+entry points and recipe capabilities to this implementation. No runtime task
+is launched by calling this IR-construction helper.

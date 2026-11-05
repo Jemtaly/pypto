@@ -26,6 +26,8 @@ from pypto.language.authoring.session import (
     FunctionContext,
 )
 
+from . import dispatch as dispatch
+
 __all__ = [
     "CollectedBody",
     "ControlContext",
@@ -33,4 +35,5 @@ __all__ = [
     "FunctionContract",
     "FunctionContext",
     "ParamSpec",
+    "dispatch",
 ]

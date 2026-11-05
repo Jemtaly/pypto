@@ -462,6 +462,7 @@ ir.compile(program, output_dir="build/out", backend_type=BackendType.Ascend910)
 
 `pl.authoring` 为组合跟踪函数体的框架提供类型化函数契约与能力视图。
 参见[创作会话生命周期](../../dev/language/08-collector-control-flow.md#创作会话)。
+`pl.authoring.dispatch` 提供共享的 IR 提交降级边界，标准提交拼写的接入由后续层完成。
 
 ## See Also
 
